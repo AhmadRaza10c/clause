@@ -38,7 +38,7 @@ async def main():
             system_prompt="",
         )
 
-        query = "Where is my order Scom20261002"
+        query = "Where is my order Scom20261009"
         results = await agent.ainvoke({"messages": [HumanMessage(query)]})
         print(results["messages"][-1].text)
 

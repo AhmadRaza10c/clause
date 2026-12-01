@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "Ahmad", email = "ahmadraza10c.com" }
 ]
-requires-python = ">=3.13"
+requires-python = ">=3.12, <3.14"
 dependencies = [
     "fastapi[standard]>=0.162.3",
     "fastembed>=0.9.1",
@@ -27,4 +27,5 @@ dependencies = [
     "uvicorn>=0.54.0",
     "mcp>=2.3.0",
     "fastmcp>=4.2.6",
+    "psycopg[binary]>=3.3.9",
 ]
