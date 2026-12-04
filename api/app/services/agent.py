@@ -40,8 +40,8 @@ class ClauseAgent:
 
     @classmethod
     async def create(cls) -> "ClauseAgent":
-        conn = await aiosqlite.connect("memory.db")
-        return cls(cehckpointer=AsyncSqliteSaver(conn))
+        conn = await aiosqlite.connect(database="memory.db")
+        return cls(checkpointer=AsyncSqliteSaver(conn))
 
     async def ask(self, question: str, thread_id: str | None = None) -> AgentReply:
         thread_id = thread_id or str(uuid4())  # no id = new conversation
@@ -73,6 +73,6 @@ class ClauseAgent:
             sources=sources,
         )
 
-    async def close(self):
+    async def close(self) -> None:
         await self.checkpointer.conn.close()
         self.store.client.close()
