@@ -15,13 +15,14 @@ from app.prompts.loader import get_prompt
 from app.rag.vectorstore import get_vector_store
 from app.schemas.agent import AgentReply, Source, ToolCall
 from app.tools.knowledge.handbook import file_search
+from app.tools.mcp.orders import orders_mcp
 
 # conn = sqlite3.connect("memory.db", check_same_thread=False)
 # checkpointer = SqliteSaver(conn)
 
 
 class ClauseAgent:
-    def __init__(self, checkpointer: AsyncSqliteSaver):
+    def __init__(self, checkpointer: AsyncSqliteSaver, order_tools: list):
         self.checkpointer = checkpointer
         self.settings = get_settings()
         self.store = get_vector_store(settings=self.settings)
@@ -29,7 +30,9 @@ class ClauseAgent:
         self.agent = create_agent(
             model=get_chat_model(settings=self.settings),
             tools=[
-                file_search(store=self.store, top_k=self.settings.top_k),
+                # clause agent -- 2 tools
+                file_search(store=self.store, top_k=self.settings.top_k),  # RAG
+                *order_tools,  # PostgreSQL MCP Server - mcp tools
             ],
             system_prompt=get_prompt(
                 name="support/system", version=self.settings.system_prompt_version
@@ -41,7 +44,12 @@ class ClauseAgent:
     @classmethod
     async def create(cls) -> "ClauseAgent":
         conn = await aiosqlite.connect(database="memory.db")
-        return cls(checkpointer=AsyncSqliteSaver(conn))
+
+        # mcp client
+        async with orders_mcp() as mcp:
+            orders_mcp_tools = await mcp.list_tools()
+
+        return cls(checkpointer=AsyncSqliteSaver(conn), order_tools=[])
 
     async def ask(self, question: str, thread_id: str | None = None) -> AgentReply:
         thread_id = thread_id or str(uuid4())  # no id = new conversation
@@ -63,7 +71,11 @@ class ClauseAgent:
                 )
 
             # 2. The tool answered -> collect its sources (the artifact)
-            if isinstance(message, ToolMessage) and message.artifact:
+            if (
+                isinstance(message, ToolMessage)
+                and message.name == "search_handbook"
+                and message.artifact
+            ):
                 sources.extend(message.artifact)
 
         return AgentReply(
